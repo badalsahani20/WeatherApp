@@ -23,6 +23,7 @@ cityInput.addEventListener('keydown', (event) => {
 function handleSearch() {
     const city = cityInput.value.trim();
     if (city) {
+        // localStorage.setItem('lastCity', city);
         updateWeatherInfo(city);
         cityInput.value = '';
         cityInput.blur();
@@ -57,11 +58,13 @@ function getCurrentDate() {
 
 async function updateWeatherInfo(city) {
     const weatherData = await getFetchData('weather', city);
-    
+
     if (!weatherData || weatherData.cod !== 200) {
         showDisplaySection(notFoundSection);
         return;
     }
+
+    localStorage.setItem('lastWeather', JSON.stringify(weatherData));
 
     const { name: country, main: { temp, humidity }, weather, wind: { speed } } = weatherData;
     const { id, main } = weather[0];
@@ -110,3 +113,19 @@ function showDisplaySection(section) {
     [weatherInfoSection, searchCitySection, notFoundSection].forEach(sec => sec.style.display = 'none');
     section.style.display = 'flex';
 }
+
+document.addEventListener('DOMContentLoaded', () => {
+
+    const lastWeather = JSON.parse(localStorage.getItem('lastWeather'));
+    if (lastWeather) {
+        countryTxt.textContent = lastWeather.name;
+        tempTxt.textContent = `${Math.round(lastWeather.main.temp)} °C`;
+        conditionTxt.textContent = lastWeather.weather[0].main;
+        humidityValueTxt.textContent = `${lastWeather.main.humidity}%`;
+        windValueTxt.textContent = `${lastWeather.wind.speed} M/s`;
+        currentDateTxt.textContent = new Date().toLocaleDateString('en-GB', { weekday: 'short', day: '2-digit', month: 'short' });
+        weatherSummaryImg.src = `assets/weather/${getWeatherIcon(lastWeather.weather[0].id)}`;
+
+        showDisplaySection(weatherInfoSection);
+    }
+});
